@@ -4,6 +4,9 @@ A top-down neon arena shooter. Vanilla JS + Canvas, no dependencies, no build st
 
 **Play it:** <https://neon-drift-delta-livid.vercel.app/> — or open `index.html`.
 
+**Also here:** [HEXFORGE](games/hexforge/) — a turn-based tactical roguelike with a
+persistent camp, at <https://neon-drift-delta-livid.vercel.app/games/hexforge/>.
+
 ## Arena
 
 The arena is a **torus**: fly off the right edge and you reappear on the left;

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#080b10" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <title>HEXFORGE — turn-based tactics</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2 29 9v14L16 30 3 23V9z' fill='%23080b10' stroke='%23ffb35c' stroke-width='2'/%3E%3Cpath d='M16 8 23 12v8l-7 4-7-4v-8z' fill='%23ffb35c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game" aria-label="Hex battlefield"></canvas>
+
+  <!-- BATTLE HUD -->
+  <header id="topbar" class="topbar hidden">
+    <div class="brand">HEX<span>FORGE</span></div>
+    <span id="modeBadge" class="badge">EXPEDITION</span>
+    <div id="battlePips" class="pips"></div>
+    <div class="top-actions">
+      <span id="roundLabel" class="round-label">ROUND 1</span>
+      <button id="btnMuteTop" class="iconbtn" type="button" title="Sound (M)" aria-label="Toggle sound">♪</button>
+      <button id="btnMenu" class="iconbtn" type="button" title="Pause (Esc)" aria-label="Pause">☰</button>
+    </div>
+  </header>
+
+  <div id="turnbar" class="turnbar hidden">
+    <div id="turnstrip" class="turnstrip"></div>
+  </div>
+
+  <div id="inspect" class="inspect hidden"></div>
+
+  <section id="unitpanel" class="unitpanel hidden" aria-live="polite">
+    <div class="up-info">
+      <div class="up-title"><span id="uName">—</span><span id="uTag" class="utag"></span></div>
+      <div id="uStats" class="up-stats"></div>
+      <div id="uStatus" class="up-status"></div>
+    </div>
+    <div class="up-actions">
+      <button id="btnAbility" class="ability" type="button">
+        <span class="ab-name" id="abilityName">ABILITY</span>
+        <span class="ab-meta" id="abilityMeta"></span>
+      </button>
+      <button id="btnEnd" class="endturn" type="button">END TURN <kbd>SPACE</kbd></button>
+    </div>
+    <div class="up-log">
+      <div class="log-head">FIELD LOG</div>
+      <div id="battlelog" class="battlelog"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- TITLE / MENU -->
+  <div id="menu" class="screen">
+    <div class="menu-wrap">
+      <header class="titleblock">
+        <div class="eyebrow">TURN-BASED TACTICS</div>
+        <h1 class="logo">HEX<span>FORGE</span></h1>
+        <p class="tagline">Hold the line. Forge the squad. Keep the camp alive.</p>
+      </header>
+
+      <div id="dailyCard" class="dailycard"></div>
+
+      <div class="menu-actions">
+        <button id="btnContinue" class="menu-btn wide hidden" type="button">CONTINUE</button>
+        <button id="btnNewRun" class="menu-btn primary wide" type="button">NEW EXPEDITION <small>6 battles · 1 boss</small></button>
+        <div class="menu-row">
+          <button id="btnCamp" class="menu-btn" type="button">CAMP &amp; FORGE</button>
+          <button id="btnHelp" class="menu-btn ghost" type="button">HOW TO PLAY</button>
+          <button id="btnBoard" class="menu-btn ghost" type="button">LEADERBOARD</button>
+        </div>
+      </div>
+
+      <div id="menuStats" class="menu-stats"></div>
+      <p class="savehint">Progress autosaves on this device. Runs can be continued mid-battle.</p>
+    </div>
+  </div>
+
+  <!-- CAMP -->
+  <div id="camp" class="screen hidden">
+    <div class="panel wide">
+      <header class="panel-head">
+        <div>
+          <div class="eyebrow">THE CAMP</div>
+          <h2>PREPARE THE NEXT RUN</h2>
+        </div>
+        <div class="wallet"></div>
+        <button id="btnCampClose" class="iconbtn" type="button" aria-label="Close camp">✕</button>
+      </header>
+
+      <div class="tabs" id="campTabs">
+        <button class="tab active" type="button" data-tab="squad">SQUAD</button>
+        <button class="tab" type="button" data-tab="forge">FORGE</button>
+        <button class="tab" type="button" data-tab="build">CAMP</button>
+      </div>
+
+      <div class="tabpanes">
+        <div id="tabSquad" class="tabpane"></div>
+        <div id="tabForge" class="tabpane hidden"></div>
+        <div id="tabBuild" class="tabpane hidden"></div>
+      </div>
+
+      <div class="panel-foot camp-foot">
+        <div id="squadSummary" class="squad-summary"></div>
+        <button id="btnDeploy" class="menu-btn primary" type="button">START EXPEDITION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REWARD -->
+  <div id="reward" class="screen hidden">
+    <div class="panel reward-panel">
+      <div class="eyebrow">BATTLE CLEARED</div>
+      <h2>CHOOSE ONE UPGRADE</h2>
+      <p class="sub">One relic carries forward through the rest of the run.</p>
+      <div id="rewardCards" class="reward-cards"></div>
+      <div id="rewardRelics" class="reward-relics"></div>
+      <div class="panel-foot reward-foot">
+        <button id="btnReroll" class="menu-btn ghost" type="button">REROLL <span class="tagcount" id="rerollCount">0</span></button>
+        <button id="btnSkipReward" class="menu-btn ghost" type="button">SKIP FOR +8 CORES</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="screen hidden">
+    <div class="panel result-panel" id="resultPanel"></div>
+  </div>
+
+  <!-- RUN MENU / PAUSE -->
+  <div id="runmenu" class="screen hidden">
+    <div class="panel narrow">
+      <div class="eyebrow">EXPEDITION PAUSED</div>
+      <h2>TAKE A BREATH</h2>
+      <p id="pauseInfo" class="sub"></p>
+      <div class="stack">
+        <button id="btnResume" class="menu-btn primary" type="button">RESUME</button>
+        <button id="btnPauseHelp" class="menu-btn ghost" type="button">HOW TO PLAY</button>
+        <button id="btnPauseSound" class="menu-btn ghost sound-toggle" type="button">SOUND ON</button>
+        <button id="btnSaveQuit" class="menu-btn ghost" type="button">SAVE &amp; QUIT</button>
+        <button id="btnAbandon" class="menu-btn danger" type="button">ABANDON RUN</button>
+      </div>
+      <p class="tiny">The run is saved after every turn. Quitting never costs progress.</p>
+    </div>
+  </div>
+
+  <!-- HELP -->
+  <div id="help" class="screen hidden">
+    <div class="panel wide help-panel" id="helpPanel"></div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="leaderboard" class="screen hidden">
+    <div class="panel" id="leaderPanel"></div>
+  </div>
+
+  <!-- CONFIRM -->
+  <div id="confirm" class="screen hidden">
+    <div class="panel narrow confirm-panel">
+      <div class="eyebrow">CONFIRM</div>
+      <h2 id="confirmTitle">ARE YOU SURE?</h2>
+      <p id="confirmBody" class="sub"></p>
+      <div class="row">
+        <button id="confirmYes" class="menu-btn danger" type="button">CONFIRM</button>
+        <button id="confirmNo" class="menu-btn ghost" type="button">CANCEL</button>
+      </div>
+    </div>
+  </div>
+
+  <noscript><div class="noscript">HEXFORGE needs JavaScript enabled.</div></noscript>
+
+  <script src="js/core.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
