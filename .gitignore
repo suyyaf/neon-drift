@@ -20,3 +20,8 @@ tmp/
 .cache/
 
 .vercel
+
+# env files — never commit
+.env
+.env.*
+!.env.example
