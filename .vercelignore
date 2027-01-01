@@ -1,0 +1,22 @@
+# Files Vercel must not publish. They stay in the repo.
+# The first block repeats .gitignore, because the Vercel CLI reads this file instead of it.
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*~
+node_modules/
+npm-debug.log*
+yarn-error.log*
+*.log
+tmp/
+.cache/
+.vercel
+.env
+.env.*
+!.env.example
+
+# Internal
+/AGENTS.md
